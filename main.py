@@ -1,10 +1,26 @@
 board = [[5, 3, 0, 0, 7, 0, 0, 0, 0], [6, 0, 0, 1, 5, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0]]
+import random
 
 
-def printBoard(board):
-    for line in board:
-        for i, col in enumerate(line):
-            print(col , '\n' if i == len(line)-1 else "_", end="")
+
+base  = 3
+side  = base*base
+def expandLine(line):
+    return line[0]+line[5:9].join([line[1:5]*(base-1)]*base)+line[9:13]
+
+def printBoard():
+    line0  = expandLine("╔═══╤═══╦═══╗")
+    line1  = expandLine("║ . │ . ║ . ║")
+    line2  = expandLine("╟───┼───╫───╢")
+    line3  = expandLine("╠═══╪═══╬═══╣")
+    line4  = expandLine("╚═══╧═══╩═══╝")
+
+    symbol = " 1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    nums   = [ [""]+[symbol[n] for n in row] for row in board ]
+    print(line0)
+    for r in range(1,side+1):
+        print( "".join(n+s for n,s in zip(nums[r-1],line1.split("."))) )
+        print([line2,line3,line4][(r%side==0)+(r%base==0)])
 
 
 
@@ -68,8 +84,9 @@ def isSafe(board:list[list[int]], num:int, pos):
     #
 
 
-printBoard(board)
+printBoard()
 
 print()
 
 print(getNumCol(board, 0))
+
