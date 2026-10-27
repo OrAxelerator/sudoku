@@ -61,6 +61,9 @@ def solve(board):
     board = [row[:] for row in board]
 
     def backtrack():
+        print_board(board)
+        import time
+        # time.sleep(0.05)
         empty = find_empty(board)
         if empty is None:
             return True
@@ -186,9 +189,12 @@ if __name__ == "__main__":
     grille = generate_random_board_unique(difficulty=difficulty)
     print(f"\nGrille générée (niveau {difficulty}) :")
     print_board(grille)
+    import time
+    dep = time.time()
     solved = solve(grille)
     print("\nSolution :")
     if solved is None:
         print("Aucune solution trouvée.")
     else:
         print_board(solved)
+        print(time.time() - dep)
