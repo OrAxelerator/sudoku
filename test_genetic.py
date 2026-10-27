@@ -2,7 +2,6 @@ populations = []
 from string import ascii_letters, ascii_lowercase
 from typing import List
 from random import *
-from math import floor
 
 # print(ascii_letters)
 
@@ -44,7 +43,6 @@ class Evolution:
         self.longeur: int = len(target)
         self.populations: List[ADN] = [ADN(self.longeur) for _ in range(pop_taille)]
         self.taux_mutation: int = taux_mutation
-        self.pool = []
 
     def __repr__(self):
         string = [p for p in self.populations]
@@ -70,27 +68,19 @@ class Evolution:
         return enfant
 
 
-    def setup_pool(self):
-        self.pool = []
-        for phrase in self.populations:
-            n = floor(phrase.fitness * 100)
-
-            for _ in range(n): # ajoute a quel point elle est correct n fois la phrase
-                self.pool.append(phrase)
-
     def duplication(self):
-        if self.pool == []:
-            raise ValueError("Pq personne dans self.pool ?")
-        
-        for i in range(len(self.populations)):
-            parent_a = choice(self.pool)
-            parent_b = choice(self.pool)
+        poids = [individu.fitness for individu in self.populations]
+        if not any(poids):
+            raise ValueError("La sélection est impossible : tous les poids sont nuls.")
+
+        nouvelle_population = []
+        for _ in range(len(self.populations)):
+            parent_a, parent_b = choices(self.populations, weights=poids, k=2)
 
             enfant = self.single_point_crossover(parent_a, parent_b)
+            nouvelle_population.append(enfant)
 
-            # mutate enfant
-
-            self.populations[i] = enfant # remplace toute la pop
+        self.populations = nouvelle_population
 
     def muter_pop(self):
         for pop in self.populations:
@@ -111,7 +101,6 @@ while not any(p.genes == list(TARGET) for p in simulation.populations):
     simulation.calc_fitness()
     simulation.afficher_adn()
 
-    simulation.setup_pool()
     simulation.duplication()
     simulation.muter_pop()
     # print("setup pool et duplqiué")
