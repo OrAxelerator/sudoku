@@ -1,5 +1,3 @@
-populations = []
-
 from typing import List
 from random import *
 from main import print_board, generate_random_board_unique, is_valid
