@@ -187,7 +187,9 @@ export const mockBackend: SolverBackend = {
       queueMicrotask(() => handlers.onError?.('Grille inconnue du backend'))
       return () => {}
     }
-    const sim = solver === 'bruteforce' ? bruteforceSim(puzzle.cells, solution) : geneticSim(puzzle.cells, solution)
+    const sim = solver === 'bruteforce'
+      ? bruteforceSim(puzzle.cells, solution)
+      : solver === 'genetic' ? geneticSim(puzzle.cells, solution) : bruteforceSim(puzzle.cells, solution)
     const startedAt = performance.now()
     let simTime = 0
 

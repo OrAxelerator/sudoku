@@ -30,6 +30,16 @@ export const SOLVERS: Record<SolverId, SolverInfo> = {
       { key: 'conflicts', label: 'conflits' },
     ],
   },
+  mrv: {
+    id: 'mrv',
+    code: 'C',
+    name: 'MRV',
+    tagline: 'backtracking · heuristique MRV',
+    live: [
+      { key: 'depth', label: 'prof.' },
+      { key: 'backtracks', label: 'retours' },
+    ],
+  },
 }
 
-export const SOLVER_IDS: SolverId[] = ['bruteforce', 'genetic']
+export const SOLVER_IDS: SolverId[] = ['bruteforce', 'genetic', 'mrv']

@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from main import generate_random_board_unique  # noqa: E402
-from backend.solvers import brute_force_events, genetic_events  # noqa: E402
+from backend.solvers import brute_force_events, genetic_events, mrv_events  # noqa: E402
 
 app = Flask(__name__)
 CLUES = {"facile": 45, "moyen": 36, "difficile": 28}
@@ -45,7 +45,7 @@ def new_grid():
 def solve():
     payload = request.get_json(silent=True) or {}
     solver = payload.get("solver")
-    if solver not in {"bruteforce", "genetic"}:
+    if solver not in {"bruteforce", "genetic", "mrv"}:
         return jsonify({"error": "Solveur inconnu."}), 400
     cells = payload.get("cells")
     if not isinstance(cells, list) or len(cells) != 81:
@@ -57,11 +57,11 @@ def solve():
     except (TypeError, ValueError):
         speed = 1.0
     try:
-        event_stream = (
-            brute_force_events(grid, frame_delay=0.015 / speed)
-            if solver == "bruteforce"
-            else genetic_events(grid, frame_delay=0.012 / speed)
-        )
+        event_stream = {
+            "bruteforce": lambda: brute_force_events(grid, frame_delay=0.015 / speed),
+            "genetic": lambda: genetic_events(grid, frame_delay=0.012 / speed),
+            "mrv": lambda: mrv_events(grid, frame_delay=0.015 / speed),
+        }[solver]()
         # Valide la grille avant d'envoyer les en-têtes de streaming.
         first = next(event_stream)
     except ValueError as error:

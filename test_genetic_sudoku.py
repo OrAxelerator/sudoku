@@ -9,10 +9,11 @@ import time
 
 
 class ADN:
-    def __init__(self, l):
+    def __init__(self, l, grille_depart):
         self.longeur_gene = l
         self.genes = [choice(ascii_int) for _ in range(l)]
         self.fitness = 0
+        self.grille_depart = grille_depart
 
     def __repr__(self):
         return f'genes : {self.genes}, fitness = {self.fitness}'
@@ -29,7 +30,7 @@ class ADN:
         return grille
 
     def calcule_fitness(self) -> int:
-        grille = [ligne[:] for ligne in TARGET]
+        grille = [ligne[:] for ligne in self.grille_depart]
         cases_vides = sum(case == 0 for ligne in grille for case in ligne)
         if self.longeur_gene != cases_vides:
             raise ValueError("La longueur des gènes doit correspondre aux cases vides.")
@@ -58,9 +59,9 @@ class ADN:
 
 class Evolution:
     def __init__(self, target: List[List[int]], pop_taille: int, taux_mutation: int):
-        self.target_word: List[List[int]] = target
+        self.target_word: List[List[int]] = [ligne[:] for ligne in target]
         self.longeur: int = sum(case == 0 for ligne in target for case in ligne)
-        self.populations: List[ADN] = [ADN(self.longeur) for _ in range(pop_taille)]
+        self.populations: List[ADN] = [ADN(self.longeur, self.target_word) for _ in range(pop_taille)]
         self.taux_mutation: int = taux_mutation
 
     def __repr__(self):
@@ -91,7 +92,7 @@ class Evolution:
             raise ValueError("a et b pas la même taille bruh")
 
         length = a.longeur_gene
-        enfant = ADN(length)
+        enfant = ADN(length, self.target_word)
         p = randint(1, length - 1)
         enfant.genes = a.genes[0:p] + b.genes[p:]
         
@@ -100,7 +101,7 @@ class Evolution:
 
     def duplication(self):
         meilleur = max(self.populations, key=lambda individu: individu.fitness)
-        elite = ADN(meilleur.longeur_gene)
+        elite = ADN(meilleur.longeur_gene, self.target_word)
         elite.genes = meilleur.genes.copy()
         elite.fitness = meilleur.fitness
         nouvelle_population = [elite]
@@ -119,28 +120,42 @@ class Evolution:
     def muter_pop(self):
         for pop in self.populations[1:]:
             pop.mutation(self.taux_mutation)
+
+    def resoudre(self, max_generations=30000, on_generation=None):
+        """Exécute l'évolution existante et signale le meilleur individu de chaque génération."""
+        for generation in range(max_generations + 1):
+            solved = self.calc_fitness()
+            meilleur = max(self.populations, key=lambda individu: individu.fitness)
+            if on_generation:
+                on_generation(meilleur, generation, solved)
+            if solved:
+                return True, generation, meilleur
+            if generation == max_generations:
+                return False, generation, meilleur
+            self.duplication()
+            self.muter_pop()
     
 
 
-TARGET = generate_random_board_unique(difficulty=2)
-print_board(TARGET)
+if __name__ == "__main__":
+    TARGET = generate_random_board_unique(difficulty=2)
+    print_board(TARGET)
 
-print("START")
+    print("START")
 
-simulation = Evolution(
-    target=TARGET.copy(),
-    pop_taille=75,
-    taux_mutation=0.01,
-)
+    simulation = Evolution(
+        target=TARGET.copy(),
+        pop_taille=75,
+        taux_mutation=0.01,
+    )
 
-i = 0
-depart = time.time()
-while not simulation.calc_fitness():
-    i += 1
-    simulation.duplication()
-    simulation.muter_pop()
+    depart = time.time()
+    resolu, generation, _ = simulation.resoudre()
 
-print("--------  fin  -------------")
-simulation.afficher_grille_sans_erreur()
-print("bloucle : ", i)
-print(time.time() - depart)
+    print("--------  fin  -------------")
+    if resolu:
+        simulation.afficher_grille_sans_erreur()
+    else:
+        print("Aucune solution trouvée dans la limite de générations.")
+    print("boucle : ", generation)
+    print(time.time() - depart)

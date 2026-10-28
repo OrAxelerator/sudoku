@@ -10,7 +10,9 @@ type Mode = 'solo' | 'duel'
 
 const DIFFICULTIES: Difficulty[] = ['facile', 'moyen', 'difficile']
 const SPEEDS = [1, 2, 5]
-const IDLE: Record<SolverId, RunState> = { bruteforce: { status: 'idle' }, genetic: { status: 'idle' } }
+const IDLE: Record<SolverId, RunState> = {
+  bruteforce: { status: 'idle' }, genetic: { status: 'idle' }, mrv: { status: 'idle' },
+}
 
 function rankResults(results: SolveResult[]): SolveResult[] {
   return [...results].sort((a, b) => Number(b.solved) - Number(a.solved) || a.timeMs - b.timeMs)
@@ -19,6 +21,7 @@ function rankResults(results: SolveResult[]): SolveResult[] {
 export default function App() {
   const [mode, setMode] = useState<Mode>('duel')
   const [soloSolver, setSoloSolver] = useState<SolverId>('bruteforce')
+  const [duelSolvers, setDuelSolvers] = useState<[SolverId, SolverId]>(['bruteforce', 'genetic'])
   const [difficulty, setDifficulty] = useState<Difficulty>('moyen')
   const [speed, setSpeed] = useState(1)
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
@@ -28,7 +31,7 @@ export default function App() {
   const [runs, setRuns] = useState(IDLE)
   const cancels = useRef<(() => void)[]>([])
 
-  const active: SolverId[] = mode === 'duel' ? SOLVER_IDS : [soloSolver]
+  const active: SolverId[] = mode === 'duel' ? duelSolvers : [soloSolver]
   const running = active.some((s) => runs[s].status === 'running')
   const results = active.flatMap((s) => (runs[s].result ? [runs[s].result] : []))
   const allDone = results.length === active.length
@@ -163,25 +166,51 @@ export default function App() {
           </Field>
         )}
 
+        {mode === 'duel' && duelSolvers.map((solver, index) => (
+          <Field key={index} label={`algo ${index + 1}`}>
+            <select
+              className="control-select"
+              value={solver}
+              onChange={(event) => {
+                const selected = event.target.value as SolverId
+                const next = [...duelSolvers] as [SolverId, SolverId]
+                const otherIndex = index === 0 ? 1 : 0
+                if (selected === next[otherIndex]) next[otherIndex] = next[index]
+                next[index] = selected
+                abort()
+                setDuelSolvers(next)
+              }}
+              disabled={running}
+            >
+              {SOLVER_IDS.map((id) => <option key={id} value={id}>{SOLVERS[id].name}</option>)}
+            </select>
+          </Field>
+        ))}
+
         <Field label="difficulté">
-          <Segmented
+          <select
+            className="control-select"
             value={difficulty}
-            options={DIFFICULTIES.map((d) => ({ value: d, label: d }))}
-            onChange={(d) => {
+            onChange={(event) => {
+              const d = event.target.value as Difficulty
               setDifficulty(d)
               newGrid(d)
             }}
             disabled={running}
-          />
+          >
+            {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
         </Field>
 
         <Field label="vitesse">
-          <Segmented
+          <select
+            className="control-select"
             value={speed}
-            options={SPEEDS.map((s) => ({ value: s, label: `×${s}` }))}
-            onChange={setSpeed}
+            onChange={(event) => setSpeed(Number(event.target.value))}
             disabled={running}
-          />
+          >
+            {SPEEDS.map((s) => <option key={s} value={s}>×{s}</option>)}
+          </select>
         </Field>
 
         <div className="actions">

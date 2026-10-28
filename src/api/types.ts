@@ -1,6 +1,6 @@
 // Contrat commun au backend Flask et au lecteur de résolutions préenregistrées.
 
-export type SolverId = 'bruteforce' | 'genetic'
+export type SolverId = 'bruteforce' | 'genetic' | 'mrv'
 export type Difficulty = 'facile' | 'moyen' | 'difficile'
 
 /** Grille à plat : 81 cases, ligne par ligne, 0 = vide. */

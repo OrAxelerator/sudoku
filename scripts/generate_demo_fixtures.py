@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.solvers import brute_force_events, genetic_events  # noqa: E402
+from backend.solvers import brute_force_events, genetic_events, mrv_events  # noqa: E402
 from main import generate_random_board_unique  # noqa: E402
 
 OUTPUT = ROOT / "public" / "data"
@@ -60,6 +60,10 @@ def create_fixture(difficulty: str, level: int, number: int) -> dict:
             continue
 
         genetic_events_list, genetic_result, genetic_trial = solved
+        mrv_event_list = list(mrv_events(puzzle, frame_delay=0))
+        mrv_result = mrv_event_list[-1]["result"]
+        if not mrv_result["solved"]:
+            raise RuntimeError(f"Le solveur MRV n'a pas résolu {fixture_id}.")
         random.seed(BASE_SEED + level * 100000 + number * 1000 + puzzle_trial)
         brute_events_list = list(brute_force_events(puzzle, sample_every=80, frame_delay=0))
         brute_result = brute_events_list[-1]["result"]
@@ -84,6 +88,10 @@ def create_fixture(difficulty: str, level: int, number: int) -> dict:
                     "result": genetic_result,
                     "successfulTrial": genetic_trial,
                 },
+                "mrv": {
+                    "steps": compact_steps(mrv_event_list),
+                    "result": mrv_result,
+                },
             },
         }
     raise RuntimeError(f"Impossible de trouver une run génétique réussie pour {fixture_id}.")
@@ -99,8 +107,24 @@ def main() -> None:
             if target.exists():
                 saved = json.loads(target.read_text(encoding="utf-8"))
                 if saved.get("runs", {}).get("genetic", {}).get("result", {}).get("solved"):
+                    if "mrv" not in saved.get("runs", {}):
+                        cells = saved["puzzle"]["cells"]
+                        grid = [cells[row * 9:(row + 1) * 9] for row in range(9)]
+                        events = list(mrv_events(grid, frame_delay=0))
+                        result = events[-1]["result"]
+                        if not result["solved"]:
+                            raise RuntimeError(f"Le solveur MRV n'a pas résolu {fixture_id}.")
+                        saved.setdefault("runs", {})["mrv"] = {
+                            "steps": compact_steps(events), "result": result,
+                        }
+                        target.write_text(
+                            json.dumps(saved, ensure_ascii=False, separators=(",", ":")) + "\n",
+                            encoding="utf-8",
+                        )
+                        print(f"{fixture_id}: exécution MRV ajoutée", flush=True)
+                    else:
+                        print(f"{fixture_id}: JSON déjà généré, conservé", flush=True)
                     manifest.append(saved["puzzle"])
-                    print(f"{fixture_id}: JSON déjà généré, conservé", flush=True)
                     continue
             print(f"Création de {fixture_id}…", flush=True)
             fixture = create_fixture(difficulty, level, number)
@@ -110,6 +134,7 @@ def main() -> None:
             print(
                 f"  OK: {len(fixture['runs']['bruteforce']['steps'])} étapes brute force, "
                 f"{len(fixture['runs']['genetic']['steps'])} étapes génétiques, "
+                f"{len(fixture['runs']['mrv']['steps'])} étapes MRV, "
                 f"génétique résolu en {genetic['attempts'] // GENETIC_POPULATION} générations "
                 f"(essai {fixture['runs']['genetic']['successfulTrial']})",
                 flush=True,

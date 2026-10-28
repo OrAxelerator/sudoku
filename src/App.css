@@ -109,12 +109,13 @@
 
 .controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-end;
   gap: 14px 22px;
   padding: 14px 16px;
   background: var(--panel);
   border: 1px solid var(--line);
+  overflow-x: auto;
 }
 
 .field {
@@ -172,6 +173,22 @@
 
 .segmented button.is-active:disabled {
   opacity: 0.7;
+}
+
+.control-select {
+  min-width: 112px;
+  min-height: 32px;
+  padding: 5px 28px 5px 10px;
+  color: var(--ink-2);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  font: inherit;
+  text-transform: lowercase;
+}
+
+.field,
+.actions {
+  flex-shrink: 0;
 }
 
 .actions {
@@ -273,6 +290,10 @@ kbd {
 
 .panel--genetic {
   --accent: var(--genetic);
+}
+
+.panel--mrv {
+  --accent: #8a86d9;
 }
 
 .panel-head {
@@ -580,6 +601,10 @@ kbd {
   background: var(--genetic);
 }
 
+.tag--mrv {
+  background: #8a86d9;
+}
+
 .compare {
   display: flex;
   flex-direction: column;
@@ -621,6 +646,10 @@ kbd {
 
 .bar--genetic {
   --accent: var(--genetic);
+}
+
+.bar--mrv {
+  --accent: #8a86d9;
 }
 
 .bar-name {

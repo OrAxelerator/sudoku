@@ -1,4 +1,5 @@
 import math
+from collections.abc import Callable
 from main import generate_random_board_unique, print_board
 from time import time
 
@@ -76,35 +77,69 @@ class SudokuMRV:
 
         return True
 
-    def resoudre(self):
+    def resoudre(self, on_step: Callable | None = None, sample_every=1, stats_out=None, _state=None):
         """Résoudre la grille avec le backtracking et l'heuristique MRV."""
+        root_call = _state is None
+        if root_call:
+            _state = {
+                "attempts": 0,
+                "backtracks": 0,
+                "depth": 0,
+                "max_depth": 0,
+                "last_sent": 0,
+                "empty_count": sum(value == 0 for row in self.grille for value in row),
+            }
         # Si aucune case vide n'est trouvée, la grille est résolue.
         selection = self.mrv_choisir_case()
 
         if selection is None:
-            return self.grille_complete_valide()
+            solved = self.grille_complete_valide()
+            if root_call and stats_out is not None:
+                stats_out.update(_state)
+            return solved
 
         ligne, col, choix_possibles = selection
 
         for chiffre in choix_possibles:
+            _state["attempts"] += 1
             self.grille[ligne][col] = chiffre
-            
-            if self.resoudre():
+            _state["depth"] += 1
+            _state["max_depth"] = max(_state["max_depth"], _state["depth"])
+            if on_step and _state["attempts"] - _state["last_sent"] >= sample_every:
+                on_step(
+                    self.grille, ligne * 9 + col, _state["attempts"], _state["depth"],
+                    _state["backtracks"], _state["max_depth"], _state["empty_count"],
+                )
+                _state["last_sent"] = _state["attempts"]
+
+            if self.resoudre(on_step, sample_every, stats_out, _state):
+                if root_call and stats_out is not None:
+                    stats_out.update(_state)
                 return True
 
             self.grille[ligne][col] = 0
+            _state["depth"] -= 1
+            _state["backtracks"] += 1
+            if on_step and _state["attempts"] - _state["last_sent"] >= sample_every:
+                on_step(
+                    self.grille, ligne * 9 + col, _state["attempts"], _state["depth"],
+                    _state["backtracks"], _state["max_depth"], _state["empty_count"],
+                )
+                _state["last_sent"] = _state["attempts"]
 
+        if root_call and stats_out is not None:
+            stats_out.update(_state)
         return False                
 
 
 
-grille_depart = generate_random_board_unique(3)
-print_board(grille_depart)
+if __name__ == "__main__":
+    grille_depart = generate_random_board_unique(3)
+    print_board(grille_depart)
 
-
-dep = time()
-solveur = SudokuMRV(grille_depart)
-solveur.resoudre()
-print("\nGrille résolue :")
-print(f"Temps : {time() - dep:.3f} s")
-print_board(solveur.grille)
+    dep = time()
+    solveur = SudokuMRV(grille_depart)
+    solveur.resoudre()
+    print("\nGrille résolue :")
+    print(f"Temps : {time() - dep:.3f} s")
+    print_board(solveur.grille)

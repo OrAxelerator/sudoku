@@ -1,4 +1,5 @@
 import random
+from collections.abc import Callable
 
 base  = 3
 side  = base*base
@@ -54,16 +55,22 @@ def find_empty(board):
     return None
 
 
-def solve(board):
+def solve(board, on_step: Callable | None = None, sample_every=1, verbose=True, stats_out=None):
     """Résout une grille Sudoku et retourne la grille remplie.
     Retourne None si la grille n'a pas de solution.
     """
     board = [row[:] for row in board]
+    attempts = 0
+    backtracks = 0
+    depth = 0
+    max_depth = 0
+    last_sent = 0
+    empty_count = sum(case == 0 for line in board for case in line)
 
     def backtrack():
-        print_board(board)
-        import time
-        # time.sleep(0.05)
+        nonlocal attempts, backtracks, depth, max_depth, last_sent
+        if verbose:
+            print_board(board)
         empty = find_empty(board)
         if empty is None:
             return True
@@ -71,15 +78,34 @@ def solve(board):
         row, col = empty
 
         for num in range(1, 10):
+            attempts += 1
             if is_valid(board, row, col, num):
                 board[row][col] = num
+                depth += 1
+                max_depth = max(max_depth, depth)
+                if on_step and attempts - last_sent >= sample_every:
+                    on_step(board, row * 9 + col, attempts, depth, backtracks, max_depth, empty_count)
+                    last_sent = attempts
                 if backtrack():
                     return True
                 board[row][col] = 0
+                depth -= 1
+                backtracks += 1
+                if on_step and attempts - last_sent >= sample_every:
+                    on_step(board, row * 9 + col, attempts, depth, backtracks, max_depth, empty_count)
+                    last_sent = attempts
 
         return False
 
-    if backtrack():
+    solved = backtrack()
+    if stats_out is not None:
+        stats_out.update({
+            "attempts": attempts,
+            "backtracks": backtracks,
+            "max_depth": max_depth,
+            "empty_count": empty_count,
+        })
+    if solved:
         return board
     return None
 
