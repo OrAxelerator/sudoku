@@ -10,6 +10,17 @@ type Mode = 'solo' | 'duel'
 
 const DIFFICULTIES: Difficulty[] = ['facile', 'moyen', 'difficile']
 const SPEEDS = [1, 2, 5]
+const OHARA_GRID = [
+  0, 0, 3, 0, 0, 5, 0, 4, 6,
+  0, 8, 0, 0, 1, 0, 5, 2, 0,
+  0, 5, 0, 0, 6, 9, 0, 0, 0,
+  0, 0, 0, 5, 0, 0, 2, 0, 0,
+  5, 3, 0, 0, 0, 0, 0, 9, 7,
+  7, 0, 8, 0, 0, 0, 0, 0, 0,
+  0, 0, 5, 0, 0, 0, 0, 3, 0,
+  0, 0, 0, 0, 9, 3, 7, 0, 2,
+  0, 0, 4, 7, 0, 2, 0, 0, 0,
+]
 const IDLE: Record<SolverId, RunState> = {
   bruteforce: { status: 'idle' }, genetic: { status: 'idle' }, mrv: { status: 'idle' },
 }
@@ -56,6 +67,20 @@ export default function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function loadOharaGrid() {
+    stopAll()
+    setLoading(true)
+    setApiError(null)
+    setRuns(IDLE)
+    setPuzzle({
+      id: 'ohara',
+      cells: [...OHARA_GRID],
+      difficulty: 'difficile',
+      givens: OHARA_GRID.filter((value) => value !== 0).length,
+    })
+    setLoading(false)
   }
 
   function launch() {
@@ -187,18 +212,23 @@ export default function App() {
           </Field>
         ))}
 
-        <Field label="difficulté">
+        <Field label="difficulté / grille">
           <select
             className="control-select"
-            value={difficulty}
+            value={puzzle?.id === 'ohara' ? 'ohara' : difficulty}
             onChange={(event) => {
-              const d = event.target.value as Difficulty
-              setDifficulty(d)
-              newGrid(d)
+              if (event.target.value === 'ohara') {
+                loadOharaGrid()
+              } else {
+                const d = event.target.value as Difficulty
+                setDifficulty(d)
+                void newGrid(d)
+              }
             }}
-            disabled={running}
+            disabled={running || loading}
           >
             {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+            <option value="ohara">Ohara</option>
           </select>
         </Field>
 
@@ -214,7 +244,7 @@ export default function App() {
         </Field>
 
         <div className="actions">
-          <button className="btn" onClick={() => newGrid()} disabled={running || loading}>
+          <button className="btn" onClick={() => void newGrid()} disabled={running || loading}>
             ↻ nouvelle grille <kbd>N</kbd>
           </button>
           {running ? (

@@ -109,13 +109,12 @@
 
 .controls {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 14px 22px;
   padding: 14px 16px;
   background: var(--panel);
   border: 1px solid var(--line);
-  overflow-x: auto;
 }
 
 .field {
@@ -194,6 +193,7 @@
 .actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -400,6 +400,7 @@ kbd {
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   aspect-ratio: 1;
@@ -409,6 +410,7 @@ kbd {
 .box {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--line);
 }
